@@ -1,0 +1,65 @@
+
+# ==============================
+# JAVA / SPRING BOOT
+# ==============================
+target/
+*.class
+*.jar
+*.war
+*.log
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# ==============================
+# PYTHON / FASTAPI
+# ==============================
+__pycache__/
+*.py[cod]
+*.pyo
+venv/
+.venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ==============================
+# REACT / NODE.JS
+# ==============================
+node_modules/
+dist/
+build/
+.npm/
+.vite/
+
+# ==============================
+# ENVIRONMENT & SECRETS
+# ==============================
+.env
+.env.*
+!.env.example
+!.env.template
+
+# ==============================
+# DATABASE / BACKUPS
+# ==============================
+*.sql.bak
+*.dump
+*.db
+*.sqlite3
+
+# ==============================
+# LOGS & TEMPORARY FILES
+# ==============================
+logs/
+*.tmp
+*.temp
+
+# ==============================
+# OPERATING SYSTEM
+# ==============================
+.DS_Store
+Thumbs.db
