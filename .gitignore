@@ -1,4 +1,3 @@
-
 # ==============================
 # JAVA / SPRING BOOT
 # ==============================
@@ -63,3 +62,34 @@ logs/
 # ==============================
 .DS_Store
 Thumbs.db
+
+# ==============================
+# RESUME SERVICE STORAGE
+# ==============================
+/resume-service/storage/
+/resume-service/uploads/
+
+# ==============================
+# TEMPORARY RESUME TEST FILES
+# ==============================
+/resume-service/test_*.pdf
+/resume-service/test_*.docx
+/resume-service/test_*.txt
+/resume-service/fake_docx/
+
+# Temporary diagnostic scripts
+/resume-service/check_duplicate_records.py
+/resume-service/check_internship_count.py
+/resume-service/inspect_internship.py
+# Temporary root-level test files
+/test_large.pdf
+
+# Resume service backup source files
+/resume-service/app/services/*_backup*.py
+# Root-level temporary test files
+/test_large.pdf
+
+# Resume service backup source files
+/resume-service/app/services/*_backup*.py
+/resume-service/test_internship_parser.py
+/resume-service/test_internship_parser.py
