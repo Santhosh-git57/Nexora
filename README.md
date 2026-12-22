@@ -1,256 +1,250 @@
-# NEXORA Resume Processing Service
+﻿# NEXORA â€“ Resume Parsing Application
 
-**Python + FastAPI**
+**Python Â· FastAPI Â· React Â· TypeScript Â· SQLite**
 
 ## 1. Project Overview
 
-The NEXORA Resume Processing Service is a Python-based microservice developed for Hire Hubb.
+NEXORA is a web-based resume parsing application that automatically extracts and organizes candidate information from PDF and DOCX resumes.
 
-It processes candidate resumes, extracts information, identifies duplicate resumes, stores candidate details, and provides APIs for candidate search and retrieval.
-
-The service supports PDF and DOCX resume formats.
+The application provides a simple web interface for uploading resumes, processing candidate information, storing extracted data, and searching candidates based on skills.
 
 ## 2. Technology Stack
 
-- **Programming Language:** Python 3.12
-- **Framework:** FastAPI
-- **API Server:** Uvicorn
-- **Database:** SQLite
-- **Data Validation:** Pydantic
-- **PDF Processing:** PyMuPDF
-- **DOCX Processing:** python-docx
-- **Testing:** Pytest
+**Frontend**
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+
+**Backend**
+- Python 3.12
+- FastAPI
+- Uvicorn
+- Pydantic
+
+**Document Processing**
+- PyMuPDF
+- python-docx
+
+**Database**
+- SQLite
+
+**Testing**
+- Pytest
 
 ## 3. Main Features
 
 ### Resume Upload
-- Accepts PDF and DOCX files.
+- Supports PDF and DOCX formats.
 - Validates file format and content.
-- Enforces a maximum upload size of 10 MB.
-- Generates a unique ID for each uploaded resume.
-- Stores uploaded files in the resume storage directory.
+- Maximum upload size of 10 MB.
+- Generates unique resume IDs.
+- Stores uploaded resumes.
 
 ### Resume Text Extraction
 - Extracts text from PDF documents.
 - Extracts text from DOCX documents.
 
 ### Resume Parsing
-Extracts structured candidate information, including:
-
-- Personal information
-- Email and phone number
+Extracts available candidate information, including:
+- Name and contact information
+- Skills
 - Location
-- Technical and professional skills
 - Work experience
 - Education
-- Projects
-- Certifications
-- Internships
-- Additional resume sections
-
-Missing information is handled without requiring every field to be present.
+- Internship information
+- Other supported resume details
 
 ### Duplicate Detection
-The service identifies:
-- Exact duplicate files using SHA-256 hashing.
-- Existing candidates using available identity information, such as email or phone number and name.
-- Candidates with matching name and location when email and phone information are unavailable in the existing record.
+- Detects exact duplicate files using SHA-256 hashing.
+- Identifies existing candidates using available identity information.
+- Rejects duplicate uploads with appropriate HTTP responses.
 
-Duplicate uploads are rejected with an appropriate HTTP error response.
-
-### Candidate Indexing
-- Stores extracted candidate information in SQLite.
-- Maintains a searchable candidate index.
-- Refreshes existing candidate records when resumes are reindexed.
-- Normalizes resume paths to prevent duplicate database entries.
+### Candidate Management
+- Stores candidate information in SQLite.
+- Retrieves candidate details.
+- Lists stored candidates.
+- Supports candidate deletion.
+- Provides resume download functionality.
 
 ### Candidate Search
-Supports candidate searches using:
-- Keywords
-- Skills
-- Multiple skill keywords
-- Candidate information indexed from resumes
+- Search candidates using keywords.
+- Search candidates using skills.
+- Supports multiple skill keywords.
+
+### Frontend Integration
+- Simple resume upload interface.
+- Displays upload confirmation.
+- Displays extracted candidate information.
+- Shows skills, education, and internship details.
 
 ## 4. Project Structure
 
 ```text
-resume-service/
-│
-├── app/
-│   ├── main.py
-│   │
-│   ├── routes/
-│   │   └── resume.py
-│   │
-│   ├── schemas/
-│   │   └── resume.py
-│   │
-│   └── services/
-│       ├── candidate_index.py
-│       ├── data_cleaner.py
-│       ├── duplicate_detector.py
-│       ├── resume_parser.py
-│       └── text_extraction.py
-│
-├── storage/
-│   ├── resumes/
-│   └── candidate_index.db
-│
-├── tests/
-│
-├── requirements.txt
-└── README.md
+NEXORA/
+â”‚
+â”œâ”€â”€ frontend/
+â”‚   â”œâ”€â”€ src/
+â”‚   â”œâ”€â”€ public/
+â”‚   â””â”€â”€ package.json
+â”‚
+â”œâ”€â”€ resume-service/
+â”‚   â”œâ”€â”€ app/
+â”‚   â”‚   â”œâ”€â”€ main.py
+â”‚   â”‚   â”œâ”€â”€ routes/
+â”‚   â”‚   â”œâ”€â”€ schemas/
+â”‚   â”‚   â””â”€â”€ services/
+â”‚   â”‚
+â”‚   â”œâ”€â”€ storage/
+â”‚   â”œâ”€â”€ tests/
+â”‚   â””â”€â”€ requirements.txt
+â”‚
+â””â”€â”€ README.md
 ```
-
-*Note: This structure describes the main service components. Additional files may exist in the project.*
 
 ## 5. Installation and Setup
 
 ### Prerequisites
-
 - Python 3.12 or compatible version
-- pip
-- Git (if cloning the repository)
+- Node.js and npm
+- Git
 
-### Step 1: Navigate to the service directory
+### Backend Setup
+
+Navigate to the backend directory:
 
 ```powershell
 cd resume-service
 ```
 
-### Step 2: Activate the virtual environment
-
-If the project virtual environment is located in the parent directory:
+Activate the existing virtual environment from the project root:
 
 ```powershell
 ..\.venv\Scripts\Activate.ps1
 ```
 
-### Step 3: Install dependencies
+Install dependencies:
 
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-## 6. Running the Application
+### Frontend Setup
 
-Start the FastAPI application using:
+Open another terminal:
 
 ```powershell
-python -m uvicorn app.main:app --reload
+cd frontend
+npm install
 ```
 
-The application will be available at:
+## 6. Running the Application
 
-**Base URL:** http://127.0.0.1:8000
+### Start Backend
 
-**Swagger API Documentation:** http://127.0.0.1:8000/docs
+From the `resume-service` directory:
 
-**Alternative API Documentation:** http://127.0.0.1:8000/redoc
+```powershell
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8001
+```
+
+Backend URL:
+
+http://127.0.0.1:8001
+
+Swagger documentation:
+
+http://127.0.0.1:8001/docs
+
+### Start Frontend
+
+From the `frontend` directory:
+
+```powershell
+npm run dev
+```
+
+Frontend URL:
+
+http://localhost:5173/
 
 ## 7. API Endpoints
 
-All resume API routes use the prefix:
+Base API prefix:
 
 `/api/v1/resumes`
 
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/upload` | Upload and process a resume |
-| GET | `/{resume_id}/download` | Download a stored resume |
-| GET | `/candidates` | Retrieve candidate records |
-| GET | `/candidates/{candidate_id}` | Retrieve a candidate by ID |
-| DELETE | `/candidates/{candidate_id}` | Delete a candidate and associated resume |
-| GET | `/search?keyword=...` | Search candidates by keyword |
-| GET | `/search/skills?skills=...` | Search candidates by skills |
+| GET | `/{resume_id}/download` | Download a resume |
+| GET | `/candidates` | List candidates |
+| GET | `/candidates/{candidate_id}` | Retrieve candidate details |
+| DELETE | `/candidates/{candidate_id}` | Delete a candidate |
+| GET | `/search` | Search candidates |
+| GET | `/search/skills` | Search candidates by skills |
 
-For complete request parameters, response schemas, and interactive testing, use the Swagger documentation at `/docs`.
+Complete API documentation is available through Swagger.
 
 ## 8. Database
 
-The service uses SQLite to store candidate information.
+NEXORA uses SQLite to store candidate information.
 
-**Database location:**
+Database location:
 
 ```text
-storage/candidate_index.db
+resume-service/storage/candidate_index.db
 ```
 
 The candidate index stores information such as:
-
-- Candidate name
-- Email
-- Normalized phone number
+- Candidate name and contact details
 - Skills
 - Location
-- Professional headline
 - Work experience
-- Job titles and companies
-- Education details
+- Education
 - Internship information
 
-The database is initialized by the application, and candidate indexing is performed through the candidate indexing service.
+## 9. Testing
 
-## 9. Running Tests
+The backend uses Pytest for automated testing.
 
-The project uses Pytest for automated testing.
-
-Run the complete test suite:
+Run tests from the `resume-service` directory:
 
 ```powershell
-python -m pytest -v
+..\.venv\Scripts\python.exe -m pytest -v
 ```
 
-The current test suite contains **63 passing tests**.
+**Latest verified result: 63 tests passed.**
 
-## 10. Resume Storage
+## 10. Supported File Formats
 
-Uploaded resumes are stored in:
-
-```text
-storage/resumes/
-```
-
-Each uploaded resume receives a unique UUID-based filename.
-
-Supported formats:
-
-- `.pdf`
-- `.docx`
-
-Maximum upload size: **10 MB**
-
-## 11. Error Handling
-
-The service uses appropriate HTTP status codes for common errors.
-
-| Status Code | Description |
+| Format | Support |
 |---|---|
-| 200 | Request successful |
-| 400 | Invalid request or file |
-| 404 | Candidate or resume not found |
-| 409 | Duplicate resume or candidate |
-| 413 | Uploaded file exceeds size limit |
+| PDF | Supported |
+| DOCX | Supported |
+| Maximum file size | 10 MB |
 
-## 12. Current Project Status
+## 11. Project Status
 
-The following components have been implemented and tested:
+The main application features have been implemented and tested:
 
 - Resume upload and validation
 - PDF and DOCX text extraction
-- Structured resume parsing
-- Duplicate file detection
-- Candidate duplicate detection
-- SQLite candidate indexing
-- Candidate search
-- Candidate retrieval and deletion
-- Resume download
-- Automated test suite
+- Resume parsing
+- Duplicate detection
+- Candidate indexing
+- Candidate retrieval
+- Skill-based candidate search
+- Resume download and deletion
+- React frontend integration
+- Automated backend testing
 
-**Latest test result: 63 tests passing.**
+**Latest verified backend test result: 63 passed.**
 
 ---
 
-**Project:** NEXORA Resume Processing Service  
-**Organization:** Hire Hubb  
-**Framework:** Python + FastAPI
+**Project Name:** NEXORA
+**Project Type:** Resume Parsing Web Application
+**Frontend:** React + TypeScript
+**Backend:** Python + FastAPI
+**Database:** SQLite

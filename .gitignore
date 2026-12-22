@@ -1,3 +1,4 @@
+```gitignore
 # ==============================
 # JAVA / SPRING BOOT
 # ==============================
@@ -48,6 +49,7 @@ build/
 *.sql.bak
 *.dump
 *.db
+*.sqlite
 *.sqlite3
 
 # ==============================
@@ -77,19 +79,21 @@ Thumbs.db
 /resume-service/test_*.txt
 /resume-service/fake_docx/
 
-# Temporary diagnostic scripts
+/resume-service/test_internship_parser.py
+
+# ==============================
+# TEMPORARY DIAGNOSTIC SCRIPTS
+# ==============================
 /resume-service/check_duplicate_records.py
 /resume-service/check_internship_count.py
 /resume-service/inspect_internship.py
-# Temporary root-level test files
+
+# ==============================
+# TEMPORARY ROOT-LEVEL TEST FILES
+# ==============================
 /test_large.pdf
 
-# Resume service backup source files
+# ==============================
+# RESUME SERVICE BACKUP SOURCE FILES
+# ==============================
 /resume-service/app/services/*_backup*.py
-# Root-level temporary test files
-/test_large.pdf
-
-# Resume service backup source files
-/resume-service/app/services/*_backup*.py
-/resume-service/test_internship_parser.py
-/resume-service/test_internship_parser.py

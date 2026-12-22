@@ -197,6 +197,7 @@ async def upload_resume(file: UploadFile = File(...)):
             detail="Could not store resume information",
         )
 
+    # 12. Return upload confirmation only
     return {
         "message": "Resume uploaded and processed successfully",
         "resume_id": resume_id,
@@ -215,7 +216,6 @@ async def upload_resume(file: UploadFile = File(...)):
 @router.get("/{resume_id}/download")
 def download_resume(resume_id: str):
 
-    # 1. Validate and normalize resume ID
     try:
         normalized_resume_id = str(UUID(resume_id))
 
@@ -225,7 +225,6 @@ def download_resume(resume_id: str):
             detail="Invalid resume ID",
         )
 
-    # 2. Locate the resume
     matching_files = [
         STORAGE_DIR / f"{normalized_resume_id}.pdf",
         STORAGE_DIR / f"{normalized_resume_id}.docx",
@@ -240,21 +239,18 @@ def download_resume(resume_id: str):
         None,
     )
 
-    # 3. Check whether resume exists
     if file_path is None:
         raise HTTPException(
             status_code=404,
             detail="Resume not found",
         )
 
-    # 4. Determine file type
     media_type = (
         "application/pdf"
         if file_path.suffix.lower() == ".pdf"
         else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     )
 
-    # 5. Return original resume
     return FileResponse(
         path=file_path,
         media_type=media_type,
@@ -268,9 +264,6 @@ def download_resume(resume_id: str):
 
 @router.get("/candidates")
 def retrieve_all_candidates():
-    """
-    Retrieve all candidates stored in the database.
-    """
 
     candidates = get_all_candidates()
 
@@ -286,9 +279,6 @@ def retrieve_all_candidates():
 
 @router.get("/candidates/{candidate_id}")
 def retrieve_candidate_by_id(candidate_id: int):
-    """
-    Retrieve a single candidate using their database ID.
-    """
 
     candidate = get_candidate_by_id(candidate_id)
 
@@ -310,9 +300,6 @@ def retrieve_candidate_by_id(candidate_id: int):
 
 @router.delete("/candidates/{candidate_id}")
 def remove_candidate_by_id(candidate_id: int):
-    """
-    Delete a candidate and their stored resume file.
-    """
 
     candidate = get_candidate_by_id(candidate_id)
 
@@ -343,9 +330,6 @@ def remove_candidate_by_id(candidate_id: int):
 
 @router.get("/search")
 def search_candidates_api(keyword: str):
-    """
-    Search candidates by name, email, phone number, or skills.
-    """
 
     if not keyword.strip():
         raise HTTPException(
@@ -368,9 +352,6 @@ def search_candidates_api(keyword: str):
 
 @router.get("/search/skills")
 def search_candidates_by_skills_api(skills: str):
-    """
-    Search candidates who have all the requested skills.
-    """
 
     requested_skills = [
         skill.strip()

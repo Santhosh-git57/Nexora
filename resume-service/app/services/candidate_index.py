@@ -680,7 +680,21 @@ def get_candidate_by_id(candidate_id: int):
                 full_name,
                 email,
                 normalized_phone,
-                created_at
+                created_at,
+                skills,
+                location,
+                professional_headline,
+                total_experience_years,
+                job_titles,
+                companies,
+                education_degrees,
+                education_institutions,
+                specializations,
+                graduation_years,
+                internship_organizations,
+                internship_roles,
+                internship_durations,
+                internship_responsibilities
             FROM candidates
             WHERE id = ?
             """,
@@ -690,6 +704,15 @@ def get_candidate_by_id(candidate_id: int):
         if row is None:
             return None
 
+        def parse_json(value):
+            if value is None:
+                return None
+
+            try:
+                return json.loads(value)
+            except (json.JSONDecodeError, TypeError):
+                return value
+
         return {
             "id": row["id"],
             "resume_path": row["resume_path"],
@@ -698,11 +721,28 @@ def get_candidate_by_id(candidate_id: int):
             "email": row["email"],
             "phone": row["normalized_phone"],
             "created_at": row["created_at"],
+
+            "location": row["location"],
+            "professional_headline": row["professional_headline"],
+            "total_experience_years": row["total_experience_years"],
+
+            "skills": parse_json(row["skills"]),
+            "job_titles": parse_json(row["job_titles"]),
+            "companies": parse_json(row["companies"]),
+
+            "education_degrees": parse_json(row["education_degrees"]),
+            "education_institutions": parse_json(row["education_institutions"]),
+            "specializations": parse_json(row["specializations"]),
+            "graduation_years": parse_json(row["graduation_years"]),
+
+            "internship_organizations": parse_json(row["internship_organizations"]),
+            "internship_roles": parse_json(row["internship_roles"]),
+            "internship_durations": parse_json(row["internship_durations"]),
+            "internship_responsibilities": parse_json(row["internship_responsibilities"]),
         }
 
     finally:
         connection.close()
-
 
 # ==========================================
 # DELETE CANDIDATE BY ID

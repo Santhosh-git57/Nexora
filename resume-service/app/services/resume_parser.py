@@ -1,5 +1,6 @@
-
+﻿
 import re
+
 from app.services.data_cleaner import clean_resume_data
 from app.schemas.resume import (
     ResumeData,
@@ -107,33 +108,27 @@ HEADING_TO_CATEGORY = {
 
 def clean_line(line: str) -> str:
     """Remove common bullet characters and surrounding spaces."""
-
-    return re.sub(r"^[\s•●▪◦\-*]+", "", line).strip()
+    return re.sub(r"^[\sâ€¢â—â–ªâ—¦\-*]+", "", line).strip()
 
 
 def normalize_heading(line: str) -> str:
     """Normalize a possible section heading."""
-
     heading = line.strip().lower()
     heading = heading.rstrip(":").strip()
     heading = re.sub(r"\s+", " ", heading)
-
     return heading
 
 
 def is_section_heading(line: str) -> bool:
     """Check whether a line is a recognized section heading."""
-
     return normalize_heading(line) in ALL_HEADINGS
 
 
 def split_sections(text: str) -> tuple[dict[str, list[str]], list[str]]:
     """
     Divide resume text into recognized sections.
-
     Unknown headings are also preserved as custom sections.
     """
-
     sections = {}
     custom_sections = []
 
@@ -175,20 +170,18 @@ def split_sections(text: str) -> tuple[dict[str, list[str]], list[str]]:
             current_lines = []
             continue
 
-        # Recognize other short heading-like lines.
-        # Avoid treating ordinary sentences as section headings.
         possible_custom_heading = (
-    len(line) <= 60
-    and not line.endswith(".")
-    and (
-        line.endswith(":")
-        or (
-            line.isupper()
-            and ":" not in line
-            and not re.search(r"\d", line)
+            len(line) <= 60
+            and not line.endswith(".")
+            and (
+                line.endswith(":")
+                or (
+                    line.isupper()
+                    and ":" not in line
+                    and not re.search(r"\d", line)
+                )
+            )
         )
-    )
-)
 
         if possible_custom_heading and current_heading is not None:
             save_current()
@@ -209,7 +202,6 @@ def get_section_text(
     category: str,
 ) -> str:
     """Combine all occurrences of a section."""
-
     return "\n\n".join(sections.get(category, []))
 
 
@@ -266,7 +258,6 @@ def extract_email(text: str) -> str | None:
         r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
         text,
     )
-
     return match.group(0) if match else None
 
 
@@ -295,7 +286,6 @@ def extract_linkedin(text: str) -> str | None:
         text,
         re.IGNORECASE,
     )
-
     return match.group(0).rstrip(".,;") if match else None
 
 
@@ -305,7 +295,6 @@ def extract_github(text: str) -> str | None:
         text,
         re.IGNORECASE,
     )
-
     return match.group(0).rstrip(".,;") if match else None
 
 
@@ -383,7 +372,6 @@ SKILL_KEYWORDS = [
 
 def extract_skills(text: str) -> list[str]:
     """Find skills from the configured keyword list."""
-
     found_skills = []
 
     for skill in SKILL_KEYWORDS:
@@ -404,6 +392,17 @@ def extract_skills(text: str) -> list[str]:
 # =========================================================
 
 DEGREE_KEYWORDS = [
+    "Bachelor of Technology",
+    "Bachelor of Engineering",
+    "Bachelor of Science",
+    "Bachelor of Commerce",
+    "Bachelor of Arts",
+    "Master of Technology",
+    "Master of Engineering",
+    "Master of Science",
+    "Master of Commerce",
+    "Master of Business Administration",
+    "Doctor of Philosophy",
     "B.Tech",
     "B.E.",
     "B.Sc",
@@ -424,6 +423,148 @@ DEGREE_KEYWORDS = [
 def extract_education(text: str) -> list[Education]:
     education_list = []
 
+    metadata_pattern = re.compile(
+        r"^(?:graduation\s+year|year|passing\s+year|"
+        r"cgpa|gpa|percentage|grade)\s*:",
+        re.IGNORECASE,
+    )
+
+    for block in re.split(r"\n\s*\n", text):
+        lines = [
+            clean_line(line)
+            for line in block.splitlines()
+            if line.strip()
+        ]
+
+        if not lines:
+            continue
+
+        degree = None
+        institution = None
+        specialization = None
+        graduation_year = None
+        grade = None
+        degree_line_index = None
+
+        # First scan every line for year and grade.
+        for line in lines:
+            year_match = re.search(
+                r"(?:graduation\s+year|passing\s+year|year)\s*:\s*((?:19|20)\d{2})",
+                line,
+                re.IGNORECASE,
+            )
+
+            if not year_match:
+                year_match = re.search(
+                    r"\b(?:19|20)\d{2}\b",
+                    line,
+                )
+
+            if year_match:
+                graduation_year = year_match.group(
+                    1
+                ) if year_match.lastindex else year_match.group(0)
+
+            grade_match = re.search(
+                r"(?:CGPA|GPA|Percentage|Grade)\s*:\s*([0-9.]+%?)",
+                line,
+                re.IGNORECASE,
+            )
+
+            if grade_match:
+                grade = grade_match.group(1)
+
+        # Find degree and specialization.
+        for index, line in enumerate(lines):
+            parts = re.split(
+                r"\s+[â€”â€“-]\s+|\s+\|\s+",
+                line,
+                maxsplit=1,
+            )
+
+            degree_part = parts[0].strip()
+
+            for keyword in sorted(
+                DEGREE_KEYWORDS,
+                key=len,
+                reverse=True,
+            ):
+                if re.search(
+                    re.escape(keyword),
+                    degree_part,
+                    re.IGNORECASE,
+                ):
+                    degree_line_index = index
+
+                    if re.search(
+                        r"\s+in\s+",
+                        degree_part,
+                        re.IGNORECASE,
+                    ):
+                        degree, specialization = re.split(
+                            r"\s+in\s+",
+                            degree_part,
+                            maxsplit=1,
+                            flags=re.IGNORECASE,
+                        )
+
+                        degree = degree.strip()
+                        specialization = specialization.strip()
+                    else:
+                        degree = degree_part
+
+                    if len(parts) > 1:
+                        institution = parts[1].strip()
+
+                    break
+
+            if degree:
+                break
+
+        # Find institution from the next meaningful line.
+        if degree and not institution and degree_line_index is not None:
+            for next_line in lines[degree_line_index + 1:]:
+                next_line = next_line.strip()
+
+                if not next_line:
+                    continue
+
+                if metadata_pattern.match(next_line):
+                    continue
+
+                if re.search(r"\b(?:19|20)\d{2}\b", next_line):
+                    continue
+
+                institution = next_line.strip(" ,|-")
+                break
+
+        if institution:
+            institution = re.sub(
+                r"\b(?:19|20)\d{2}\b",
+                "",
+                institution,
+            ).strip(" ,|-")
+
+        if degree:
+            education_list.append(
+                Education(
+                    degree=degree,
+                    institution=institution or None,
+                    specialization=specialization,
+                    graduation_year=graduation_year,
+                    grade=grade,
+                )
+            )
+
+    return education_list
+
+
+    metadata_pattern = re.compile(
+        r"^(?:graduation\s+year|year|passing\s+year|"
+        r"cgpa|gpa|percentage|grade)\s*:",
+        re.IGNORECASE,
+    )
+
     for block in re.split(r"\n\s*\n", text):
         lines = [
             clean_line(line)
@@ -440,25 +581,9 @@ def extract_education(text: str) -> list[Education]:
         graduation_year = None
         grade = None
 
-        for line in lines:
-            for keyword in DEGREE_KEYWORDS:
-                if re.search(
-                    re.escape(keyword),
-                    line,
-                    re.IGNORECASE,
-                ):
-                    degree = keyword
-                    break
+        degree_line_index = None
 
-            specialization_match = re.search(
-                r"\b(?:in|major in|specialization in)\s+(.+)",
-                line,
-                re.IGNORECASE,
-            )
-
-            if specialization_match:
-                specialization = specialization_match.group(1).strip()
-
+        for index, line in enumerate(lines):
             year_match = re.search(
                 r"\b(?:19|20)\d{2}\b",
                 line,
@@ -476,28 +601,81 @@ def extract_education(text: str) -> list[Education]:
             if grade_match:
                 grade = grade_match.group(1)
 
-        if degree:
-            for line in lines:
-                if (
-                    line != degree
-                    and not re.search(
-                        r"\b(?:19|20)\d{2}\b|CGPA|GPA|Percentage|Grade",
-                        line,
-                        re.IGNORECASE,
-                    )
-                    and not re.search(
-                        r"\b(?:in|major in|specialization in)\b",
-                        line,
-                        re.IGNORECASE,
-                    )
+            parts = re.split(
+                r"\s+[â€”â€“-]\s+|\s+\|\s+",
+                line,
+                maxsplit=1,
+            )
+
+            degree_part = parts[0].strip()
+
+            for keyword in sorted(
+                DEGREE_KEYWORDS,
+                key=len,
+                reverse=True,
+            ):
+                if re.search(
+                    re.escape(keyword),
+                    degree_part,
+                    re.IGNORECASE,
                 ):
-                    institution = line
+                    degree_line_index = index
+
+                    if re.search(
+                        r"\s+in\s+",
+                        degree_part,
+                        re.IGNORECASE,
+                    ):
+                        degree, specialization = re.split(
+                            r"\s+in\s+",
+                            degree_part,
+                            maxsplit=1,
+                            flags=re.IGNORECASE,
+                        )
+
+                        degree = degree.strip()
+                        specialization = specialization.strip()
+                    else:
+                        degree = degree_part
+
+                    if len(parts) > 1:
+                        institution = parts[1].strip()
+
                     break
 
+            if degree:
+                break
+
+        # If institution is not on the degree line,
+        # look for the next meaningful line.
+        if degree and not institution and degree_line_index is not None:
+            for next_line in lines[degree_line_index + 1:]:
+                next_line = next_line.strip()
+
+                if not next_line:
+                    continue
+
+                if metadata_pattern.match(next_line):
+                    continue
+
+                if re.search(r"\b(?:19|20)\d{2}\b", next_line):
+                    continue
+
+                institution = next_line.strip(" ,|-")
+                break
+
+        if institution:
+            institution = re.sub(
+                r"\b(?:19|20)\d{2}\b",
+                "",
+                institution,
+            ).strip(" ,|-")
+
+        if degree:
             education_list.append(
                 Education(
                     degree=degree,
-                    institution=institution,
+                    institution=institution or None,
                     specialization=specialization,
                     graduation_year=graduation_year,
                     grade=grade,
@@ -517,7 +695,7 @@ DATE_RANGE_PATTERN = re.compile(
     r"May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|"
     r"Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
     r"\s+\d{4}|\d{4}"
-    r")\s*(?:-|–|—|\bto\b)\s*("
+    r")\s*(?:-|â€“|â€”|\bto\b)\s*("
     r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|"
     r"May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|"
     r"Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
@@ -525,7 +703,6 @@ DATE_RANGE_PATTERN = re.compile(
     r")",
     re.IGNORECASE,
 )
-
 
 def extract_work_experience(text: str) -> list[WorkExperience]:
     experiences = []
@@ -542,12 +719,31 @@ def extract_work_experience(text: str) -> list[WorkExperience]:
         date_match = DATE_RANGE_PATTERN.search(line)
 
         if date_match:
-            job_title = lines[index - 2] if index >= 2 else None
-            company = lines[index - 1] if index >= 1 else None
+            job_title = None
+            company = None
+
+            # Check whether title and company are on one line.
+            if index >= 1:
+                previous_line = clean_line(lines[index - 1])
+
+                parts = re.split(
+                    r"\s+[â€”â€“-]\s+|\s+\|\s+",
+                    previous_line,
+                    maxsplit=1,
+                )
+
+                if len(parts) == 2:
+                    job_title = parts[0].strip()
+                    company = parts[1].strip()
+
+                # Otherwise, check whether they are on separate lines.
+                elif index >= 2:
+                    job_title = clean_line(lines[index - 2])
+                    company = clean_line(lines[index - 1])
 
             current = WorkExperience(
-                job_title=clean_line(job_title) if job_title else None,
-                company_name=clean_line(company) if company else None,
+                job_title=job_title,
+                company_name=company,
                 start_date=date_match.group(1),
                 end_date=date_match.group(2),
             )
@@ -555,14 +751,19 @@ def extract_work_experience(text: str) -> list[WorkExperience]:
             experiences.append(current)
             continue
 
-        # Check the original line before removing its bullet.
+        # Extract responsibilities belonging to the current job.
         if current is not None and re.match(
-            r"^\s*[•●▪◦\-*]\s*",
+            r"^\s*[â€¢â—â–ªâ—¦\-*]\s*",
             line,
         ):
-            current.responsibilities.append(clean_line(line))
+            responsibility = clean_line(line)
+
+            if responsibility:
+                current.responsibilities.append(responsibility)
 
     return experiences
+
+
 # =========================================================
 # 7. PROJECTS
 # =========================================================
@@ -714,6 +915,11 @@ def extract_internships(text: str) -> list[Internship]:
 
         current = None
 
+    def add_responsibility(line):
+        if current and len(line) > 5:
+            if line not in current["responsibilities"]:
+                current["responsibilities"].append(line)
+
     def is_noise(line):
         if "|" in line:
             return True
@@ -729,22 +935,14 @@ def extract_internships(text: str) -> list[Internship]:
 
         return False
 
-    def add_responsibility(line):
-        if current and len(line) > 15:
-            if line not in current["responsibilities"]:
-                current["responsibilities"].append(line)
-
     for raw_line in text.splitlines():
         original = raw_line.strip()
 
-        if not original:
-            continue
-
-        if is_noise(original):
+        if not original or is_noise(original):
             continue
 
         is_bullet = bool(
-            re.match(r"^[\s•●▪◦*-]+", original)
+            re.match(r"^[\sâ€¢â—â–ªâ—¦*-]+", original)
         )
 
         line = clean_line(original)
@@ -753,42 +951,48 @@ def extract_internships(text: str) -> list[Internship]:
         if not line:
             continue
 
-        # Ignore a standalone section heading.
-        if lower in ("internship", "internships",
-                     "internship experience"):
+        if lower in (
+            "internship",
+            "internships",
+            "internship experience",
+        ):
             continue
 
-        # A bullet normally starts a new internship.
-        if is_bullet:
+        # Detect headings such as:
+        # Software Engineering Intern â€” BluePeak Technologies
+        # Krish Tec â€” Gen AI Intern
+        heading_parts = re.split(
+            r"\s+[â€”â€“-]\s+",
+            line,
+            maxsplit=1,
+        )
+
+        if len(heading_parts) == 2 and re.search(
+            r"\bintern\b|\binternship\b",
+            line,
+            re.IGNORECASE,
+        ):
             save_current()
             current = new_internship()
 
-            parts = re.split(
-                r"\s+[–—-]\s+",
-                line,
-                maxsplit=1,
-            )
+            first = heading_parts[0].strip()
+            second = heading_parts[1].strip()
 
-            if len(parts) == 2:
-                current["organization"] = parts[0].strip()
-                current["role"] = parts[1].strip()
+            if re.search(
+                r"\bintern\b|\binternship\b",
+                first,
+                re.IGNORECASE,
+            ):
+                current["role"] = first
+                current["organization"] = second
+
             else:
-                title_match = re.match(
-                    r"^internship\s+on\s+(.+)$",
-                    line,
-                    re.IGNORECASE,
-                )
-
-                if title_match:
-                    current["role"] = (
-                        title_match.group(1).strip() + " Intern"
-                    )
-                else:
-                    current["role"] = line
+                current["organization"] = first
+                current["role"] = second
 
             continue
 
-        # Handle entries such as "Internship on Gen AI".
+        # Handle headings such as "Internship on Python"
         title_match = re.match(
             r"^internship\s+on\s+(.+)$",
             line,
@@ -803,7 +1007,7 @@ def extract_internships(text: str) -> list[Internship]:
             )
             continue
 
-        # Explicit organization labels.
+        # Organization field
         organization_match = re.match(
             r"^(?:organization|company|employer)\s*:\s*(.+)$",
             line,
@@ -819,7 +1023,7 @@ def extract_internships(text: str) -> list[Internship]:
             )
             continue
 
-        # Explicit role labels.
+        # Role field
         role_match = re.match(
             r"^(?:role|position|designation|job title)\s*:\s*(.+)$",
             line,
@@ -833,7 +1037,7 @@ def extract_internships(text: str) -> list[Internship]:
             current["role"] = role_match.group(1).strip()
             continue
 
-        # Explicit duration labels.
+        # Duration field
         duration_match = re.match(
             r"^(?:duration|period)\s*:\s*(.+)$",
             line,
@@ -844,28 +1048,34 @@ def extract_internships(text: str) -> list[Internship]:
             if current is None:
                 current = new_internship()
 
-            current["duration"] = duration_match.group(1).strip()
+            current["duration"] = (
+                duration_match.group(1).strip()
+            )
             continue
 
         if current is None:
             continue
 
-        # Extract year ranges and date ranges.
-        date_match = re.search(
-            r"\b(?:\d{1,2}[/-])?\d{1,2}[/-]\d{4}"
-            r"\s*(?:to|[-–—])\s*"
-            r"(?:\d{1,2}[/-])?\d{1,2}[/-]\d{4}\b"
-            r"|\b(?:19|20)\d{2}\s*[-–—]\s*(?:19|20)\d{2}\b",
-            line,
-            re.IGNORECASE,
-        )
+        # Extract internship duration.
+        date_match = DATE_RANGE_PATTERN.search(line)
+
+        if not date_match:
+            date_match = re.search(
+                r"\b(?:\d{1,2}[/-])?\d{1,2}[/-]\d{4}"
+                r"\s*(?:to|[-â€“â€”])\s*"
+                r"(?:\d{1,2}[/-])?\d{1,2}[/-]\d{4}\b"
+                r"|\b(?:19|20)\d{2}\s*[-â€“â€”]\s*"
+                r"(?:19|20)\d{2}\b",
+                line,
+                re.IGNORECASE,
+            )
 
         if date_match and current["duration"] is None:
             current["duration"] = date_match.group(0)
             continue
 
-        # Example:
-        # Completed a Generative AI internship at Krish Tec.
+        # Handle descriptions such as:
+        # Completed a Python internship at ABC Technologies.
         completed_match = re.search(
             r"(?:completed|pursued|undertook)\s+"
             r"(?:a|an)\s+(.+?)\s+internship\s+at\s+(.+?)"
@@ -875,17 +1085,17 @@ def extract_internships(text: str) -> list[Internship]:
         )
 
         if completed_match:
-            subject = completed_match.group(1).strip()
-            organization = completed_match.group(2).strip(" .,")
-
-            current["role"] = subject + " Intern"
-            current["organization"] = organization
-
+            current["role"] = (
+                completed_match.group(1).strip() + " Intern"
+            )
+            current["organization"] = (
+                completed_match.group(2).strip(" .,")
+            )
             add_responsibility(line)
             continue
 
-        # Example:
-        # Worked as a Generative AI Intern at Krish Tec.
+        # Handle descriptions such as:
+        # Worked as a Software Intern at ABC Technologies.
         worked_match = re.search(
             r"worked as an?\s+(.+?)\s+at\s+(.+?)(?:,|\.|$)",
             line,
@@ -894,28 +1104,31 @@ def extract_internships(text: str) -> list[Internship]:
 
         if worked_match:
             current["role"] = worked_match.group(1).strip()
-            current["organization"] = worked_match.group(2).strip()
+            current["organization"] = (
+                worked_match.group(2).strip(" .,")
+            )
             add_responsibility(line)
             continue
 
-        # Extract organization when described in prose.
+        # Extract organization from descriptive text.
         organization_match = re.search(
-            r"\binternship at\s+(.+?)(?:,|\s+gaining|\s+where|\.|$)",
+            r"\binternship at\s+(.+?)"
+            r"(?:,|\s+gaining|\s+where|\.|$)",
             line,
             re.IGNORECASE,
         )
 
-        if organization_match:
+        if organization_match and not current["organization"]:
             current["organization"] = (
                 organization_match.group(1).strip(" .,-")
             )
 
-        # Collect paragraphs following an internship entry.
+        # Collect responsibilities.
         add_responsibility(line)
 
     save_current()
 
-    # Remove duplicate entries.
+    # Remove duplicate internship records.
     unique_internships = []
     seen = set()
 
@@ -931,6 +1144,7 @@ def extract_internships(text: str) -> list[Internship]:
             unique_internships.append(internship)
 
     return unique_internships
+
 
 # =========================================================
 # 10. ACHIEVEMENTS AND LANGUAGES
@@ -968,7 +1182,6 @@ def parse_resume(text: str) -> ResumeData:
 
     sections, custom_sections = split_sections(text)
 
-    # Personal information
     personal_information = PersonalInformation(
         full_name=extract_candidate_name(text),
         email=extract_email(text),
@@ -979,7 +1192,6 @@ def parse_resume(text: str) -> ResumeData:
         portfolio=extract_portfolio(text),
     )
 
-    # Standard sections
     summary_text = get_section_text(
         sections,
         "professional_summary",
@@ -1025,7 +1237,6 @@ def parse_resume(text: str) -> ResumeData:
         "languages",
     )
 
-    # Extract data
     skills = extract_skills(
         skills_text or text
     )
@@ -1054,7 +1265,6 @@ def parse_resume(text: str) -> ResumeData:
         languages_text
     )
 
-    # Preserve custom sections
     additional_sections = []
 
     for custom_section in custom_sections:
@@ -1075,7 +1285,6 @@ def parse_resume(text: str) -> ResumeData:
                 )
             )
 
-      # Create structured resume data
     resume_data = ResumeData(
         personal_information=personal_information,
         professional_summary=summary_text or None,
@@ -1090,5 +1299,4 @@ def parse_resume(text: str) -> ResumeData:
         additional_sections=additional_sections,
     )
 
-    # Clean the extracted resume data
     return clean_resume_data(resume_data)
